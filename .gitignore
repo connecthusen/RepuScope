@@ -1,0 +1,57 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+
+# ── Virtual Environment ───────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── RepuScope Storage & Data ──────────────────────────────────────────────────
+# Persistent Chrome browser profile (contains cookies, session cache)
+storage/browser_profile/
+browser_profile/
+
+# SQLite database files
+storage/reviews.db
+storage/*.db
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Scraper Debug & Temporary Dumps ───────────────────────────────────────────
+last_run_screenshot.png
+failure_screenshot.png
+page_dump.html
+page_*_dump.html
+*.log
+
+# ── Environment & Secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Playwright & Testing ──────────────────────────────────────────────────────
+playwright-report/
+test-results/
+.pytest_cache/
+
+# ── Jupyter & Notebooks ───────────────────────────────────────────────────────
+.ipynb_checkpoints/
+.virtual_documents/
+
+# ── IDEs & Operating System ───────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
