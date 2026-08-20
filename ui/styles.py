@@ -1,214 +1,252 @@
 """
-RepuScope - Premium Dark UI Styles & Custom CSS
-Seamless dark mode, crisp typography, glowing accent cards, and readable sidebar text.
+RepuScope - Premium Dark UI Styles
+Deep navy background compatible with the logo navy-blue palette.
+Professional Inter + Manrope typography - all text fully visible.
 """
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
 
-/* Global Font & Theme Base (exclude icon fonts so Material Icons render as actual arrows) */
-html, body, p, span:not([class*="material"]):not([data-testid*="icon"]), div:not([data-testid*="icon"]), label, button, input {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    -webkit-font-smoothing: antialiased !important;
 }
 
-/* Ensure Material Symbols and Streamlit icons stay intact */
-[data-testid="stIconMaterial"], 
-[class*="material-symbols"], 
+/* Typography for text elements (excluding icons) */
+p, label, input, textarea, li, a, td, th {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+span:not([class*="material"]):not([data-testid*="icon"]),
+div:not([data-testid*="icon"]) {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Fix Streamlit Icon Ligatures (keyboard_double_arrow_right, etc.) */
+[data-testid="stIconMaterial"],
+[data-testid="stIconMaterial"] *,
+[class*="material-symbols"],
+[class*="material-symbols"] *,
 [class*="material-icons"],
-button[data-testid="stSidebarCollapseButton"] span,
-button[data-testid="stSidebarCollapseButton"] i,
-[data-testid="collapsedControl"] span {
-    font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
+[class*="material-icons"] *,
+button[data-testid="stSidebarCollapseButton"],
+button[data-testid="stSidebarCollapseButton"] *,
+[data-testid="collapsedControl"],
+[data-testid="collapsedControl"] * {
+    font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', 'Material Icons', sans-serif !important;
+    font-style: normal !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    white-space: nowrap !important;
 }
 
-/* Make Streamlit Header seamless dark (fixes the white upper bar) */
-header[data-testid="stHeader"] {
-    background: rgba(10, 13, 20, 0.95) !important;
-    backdrop-filter: blur(12px) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-}
-
-/* App Background */
 .stApp {
-    background: radial-gradient(circle at 15% 15%, #131826 0%, #090C14 100%) !important;
-    color: #F3F4F6 !important;
+    background: linear-gradient(145deg, #071020 0%, #0A1628 60%, #0D1F35 100%) !important;
+    color: #E4EAF6 !important;
 }
 
-/* Sidebar Styling & High-Contrast Typography */
+header[data-testid="stHeader"] {
+    background: rgba(7, 16, 32, 0.97) !important;
+    backdrop-filter: blur(16px) !important;
+    border-bottom: 1px solid rgba(59, 130, 246, 0.14) !important;
+}
+
+.main .block-container { padding-top: 1.2rem !important; }
+
 section[data-testid="stSidebar"] {
-    background-color: #0F1420 !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: linear-gradient(180deg, #060F1E 0%, #0A1628 100%) !important;
+    border-right: 1px solid rgba(59, 130, 246, 0.16) !important;
 }
 
-section[data-testid="stSidebar"] p, 
+section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] span:not([class*="material"]),
-section[data-testid="stSidebar"] div {
-    color: #E5E7EB;
+section[data-testid="stSidebar"] div, section[data-testid="stSidebar"] li {
+    color: #B8CCE0 !important; font-size: 0.88rem !important;
 }
 
 section[data-testid="stSidebar"] label {
-    color: #93C5FD !important;
-    font-weight: 600 !important;
-    font-size: 0.88rem !important;
+    color: #7EB8F7 !important; font-weight: 600 !important;
+    font-size: 0.84rem !important; letter-spacing: 0.02em !important;
 }
 
-section[data-testid="stSidebar"] h1, 
-section[data-testid="stSidebar"] h2, 
-section[data-testid="stSidebar"] h3 {
-    color: #FFFFFF !important;
-    font-weight: 700 !important;
+section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] h4 {
+    color: #FFFFFF !important; font-family: 'Manrope', sans-serif !important; font-weight: 800 !important;
 }
 
-/* Input Fields */
-input, textarea, [data-baseweb="select"] {
-    background-color: #171E2E !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 8px !important;
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Manrope', 'Inter', sans-serif !important;
+    color: #FFFFFF !important; font-weight: 800 !important; letter-spacing: -0.02em !important;
 }
 
-[data-baseweb="select"] * {
-    color: #FFFFFF !important;
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3,
+.stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
+    color: #E8F0FF !important; font-family: 'Manrope', sans-serif !important;
+    font-weight: 700 !important; margin-top: 0.8rem !important; margin-bottom: 0.4rem !important;
 }
 
-/* Typography & Titles */
+.stMarkdown p, .stMarkdown li, [data-testid="stMarkdownContainer"] p {
+    color: #C0CDE3 !important; font-size: 0.94rem !important; line-height: 1.7 !important;
+}
+
+[data-baseweb="tab-list"] {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(59, 130, 246, 0.14) !important; gap: 2px !important;
+}
+
+button[data-baseweb="tab"] {
+    background: transparent !important; color: #6A90B5 !important;
+    font-family: 'Inter', sans-serif !important; font-size: 0.90rem !important;
+    font-weight: 600 !important; padding: 0.5rem 0.95rem !important;
+    border-radius: 8px 8px 0 0 !important; border: none !important;
+    border-bottom: 2px solid transparent !important; transition: all 0.2s ease !important;
+}
+
+button[data-baseweb="tab"]:hover {
+    color: #D0E4F8 !important; background: rgba(59, 130, 246, 0.07) !important;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #60A5FA !important; border-bottom: 2px solid #3B82F6 !important;
+    font-weight: 700 !important; background: rgba(59, 130, 246, 0.09) !important;
+}
+
+button[data-baseweb="tab"] p, button[data-baseweb="tab"] span, button[data-baseweb="tab"] div {
+    color: inherit !important; font-weight: inherit !important; font-family: 'Inter', sans-serif !important;
+}
+
+input, textarea {
+    background: #0C1A2C !important; color: #E4EAF6 !important;
+    border: 1px solid rgba(59, 130, 246, 0.22) !important;
+    border-radius: 8px !important; font-family: 'Inter', sans-serif !important; font-size: 0.91rem !important;
+}
+
+input::placeholder { color: #3D5872 !important; }
+
+[data-baseweb="select"] {
+    background: #0C1A2C !important; border: 1px solid rgba(59, 130, 246, 0.22) !important; border-radius: 8px !important;
+}
+
+[data-baseweb="select"] * { color: #E4EAF6 !important; font-family: 'Inter', sans-serif !important; background: #0C1A2C !important; }
+
+[data-baseweb="menu"] { background: #0C1A2C !important; border: 1px solid rgba(59, 130, 246, 0.18) !important; }
+
+[data-baseweb="option"] { color: #C0CDE3 !important; background: transparent !important; }
+[data-baseweb="option"]:hover { background: rgba(59, 130, 246, 0.1) !important; color: #FFFFFF !important; }
+
+[data-baseweb="tag"] {
+    background: rgba(59, 130, 246, 0.18) !important;
+    border: 1px solid rgba(59, 130, 246, 0.38) !important; border-radius: 6px !important;
+}
+[data-baseweb="tag"] span { color: #93C5FD !important; font-weight: 600 !important; }
+
 .brand-title {
-    background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 45%, #F472B6 100%);
+    font-family: 'Manrope', 'Inter', sans-serif !important;
+    font-size: 3.2rem;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    margin: 0;
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.brand-title-repu {
+    color: #FFFFFF !important;
+}
+
+.brand-title-scope {
+    color: #1D72FE !important;
+    background: linear-gradient(135deg, #2563EB 0%, #1D72FE 50%, #38BDF8 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    font-size: 3.2rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    margin-bottom: 0.35rem;
+    background-clip: text;
 }
 
 .brand-tagline {
-    color: #94A3B8;
-    font-size: 1.18rem;
+    font-family: 'Inter', sans-serif !important;
+    color: #94B4D4 !important;
+    font-size: 1.05rem;
     font-weight: 400;
-    letter-spacing: -0.01em;
-    margin-bottom: 2rem;
+    letter-spacing: 0.01em;
+    margin-top: 0.35rem;
+    margin-bottom: 0;
 }
 
-/* Glassmorphism Metric Cards */
 .metric-card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(14px);
-    border-radius: 16px;
-    padding: 1.25rem 1rem;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    transition: all 0.25s ease;
+    background: linear-gradient(145deg, rgba(11,24,44,0.95), rgba(8,18,34,0.85));
+    border: 1px solid rgba(59, 130, 246, 0.16); backdrop-filter: blur(10px);
+    border-radius: 14px; padding: 1.15rem 0.9rem; text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45); transition: all 0.25s ease;
 }
 
 .metric-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(96, 165, 250, 0.4);
-    box-shadow: 0 14px 40px rgba(96, 165, 250, 0.15);
+    transform: translateY(-3px); border-color: rgba(59, 130, 246, 0.42);
+    box-shadow: 0 10px 30px rgba(59, 130, 246, 0.16);
 }
 
 .metric-value {
-    font-size: 2.2rem;
-    font-weight: 800;
-    margin: 0.25rem 0;
-    color: #FFFFFF;
+    font-family: 'Manrope', sans-serif !important; font-size: 2rem; font-weight: 900;
+    margin: 0.2rem 0; color: #FFFFFF !important; letter-spacing: -0.03em;
 }
 
 .metric-label {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #94A3B8;
-    font-weight: 700;
+    font-family: 'Inter', sans-serif !important; font-size: 0.70rem;
+    text-transform: uppercase; letter-spacing: 0.1em; color: #445E78 !important; font-weight: 700;
 }
 
-/* Review Card Container */
 .review-box {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px);
-    border-radius: 14px;
-    padding: 1.4rem 1.6rem;
-    margin-bottom: 1.1rem;
-    transition: all 0.2s ease;
+    background: linear-gradient(145deg, rgba(11,24,44,0.9), rgba(8,18,34,0.8));
+    border: 1px solid rgba(59, 130, 246, 0.1); backdrop-filter: blur(8px);
+    border-radius: 12px; padding: 1.2rem 1.4rem; margin-bottom: 0.9rem; transition: all 0.2s ease;
 }
 
 .review-box:hover {
-    border-color: rgba(167, 139, 250, 0.4);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(59, 130, 246, 0.32); box-shadow: 0 6px 22px rgba(59, 130, 246, 0.1);
 }
 
-/* Status Badges */
 .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    display: inline-flex; align-items: center; padding: 0.20rem 0.65rem;
+    border-radius: 9999px; font-family: 'Inter', sans-serif !important;
+    font-size: 0.71rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.07em; white-space: nowrap;
 }
 
-.badge-positive {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34D399 !important;
-    border: 1px solid rgba(16, 185, 129, 0.4);
-}
+.badge-positive { background: rgba(16,185,129,0.12); color: #34D399 !important; border: 1px solid rgba(16,185,129,0.35); }
+.badge-negative { background: rgba(239,68,68,0.12); color: #F87171 !important; border: 1px solid rgba(239,68,68,0.35); }
+.badge-neutral  { background: rgba(96,120,160,0.12); color: #90AECB !important; border: 1px solid rgba(96,120,160,0.32); }
+.badge-rating   { background: rgba(245,158,11,0.12); color: #FCD34D !important; border: 1px solid rgba(245,158,11,0.35); }
 
-.badge-negative {
-    background: rgba(239, 68, 68, 0.15);
-    color: #F87171 !important;
-    border: 1px solid rgba(239, 68, 68, 0.4);
-}
-
-.badge-neutral {
-    background: rgba(148, 163, 184, 0.15);
-    color: #CBD5E1 !important;
-    border: 1px solid rgba(148, 163, 184, 0.4);
-}
-
-.badge-rating {
-    background: rgba(245, 158, 11, 0.15);
-    color: #FBBF24 !important;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-}
-
-/* Primary Action Buttons */
 .stButton > button {
-    background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%) !important;
-    color: #FFFFFF !important;
-    font-weight: 700 !important;
-    border-radius: 10px !important;
-    border: none !important;
-    padding: 0.65rem 1.3rem !important;
-    box-shadow: 0 4px 18px rgba(59, 130, 246, 0.35) !important;
-    transition: all 0.25s ease !important;
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important; font-family: 'Inter', sans-serif !important;
+    font-weight: 700 !important; font-size: 0.87rem !important; border-radius: 10px !important;
+    border: 1px solid rgba(59, 130, 246, 0.35) !important; padding: 0.58rem 1.1rem !important;
+    box-shadow: 0 4px 14px rgba(29,78,216,0.38) !important; transition: all 0.22s ease !important;
     letter-spacing: 0.02em !important;
 }
 
 .stButton > button:hover {
     transform: translateY(-2px) !important;
-    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5) !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%) !important;
+    box-shadow: 0 8px 22px rgba(59, 130, 246, 0.42) !important;
 }
 
-/* Custom Scrollbars */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+[data-testid="stCheckbox"] label p { color: #8AACC8 !important; font-size: 0.87rem !important; }
+
+[data-testid="stAlert"] {
+    background: rgba(59,130,246,0.07) !important; border: 1px solid rgba(59,130,246,0.22) !important;
+    border-radius: 10px !important; color: #B8CCE0 !important;
 }
-::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.2);
-}
-::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
-}
+
+hr { border-color: rgba(59, 130, 246, 0.1) !important; margin: 0.8rem 0 !important; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.12); }
+::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.28); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(59,130,246,0.48); }
 </style>
 """

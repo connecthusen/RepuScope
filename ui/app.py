@@ -2,6 +2,8 @@ import os
 import sys
 import time
 import re
+import base64
+import html as html_mod
 from collections import Counter
 import pandas as pd
 import plotly.express as px
@@ -24,10 +26,19 @@ from agents.extractor_agent import extract_review
 from agents.search_agent import resolve_company_url
 from ui.styles import CUSTOM_CSS
 
-# ─── PAGE CONFIG (Sidebar collapsible by default) ────────────────────────────
+# Locate logo icon for page favicon & branding
+_logo_candidates = ["logo.png", "RepuScope.png"]
+_logo_icon_path = None
+for _c in _logo_candidates:
+    _p = os.path.join(PROJECT_ROOT, _c)
+    if os.path.exists(_p):
+        _logo_icon_path = _p
+        break
+
+# ─── PAGE CONFIG (Favicon set to official logo) ─────────────────────────────
 st.set_page_config(
     page_title="RepuScope | See what the world says about your company",
-    page_icon="⚡",
+    page_icon=_logo_icon_path if _logo_icon_path else "⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -83,6 +94,8 @@ def run_pipeline_with_progress(company: str, url: str | None, max_pages: int | s
         )
         insert_review(review)
         review["raw_text"] = item.get("raw_text")
+        review["pros"] = item.get("pros")
+        review["cons"] = item.get("cons")
         stored_items.append(review)
 
     # Step 3: LLM Extraction & Sentiment Classification
@@ -93,10 +106,13 @@ def run_pipeline_with_progress(company: str, url: str | None, max_pages: int | s
         status_text.markdown(f"🤖 **[3/3] AI Extracting fields & sentiment ({i}/{total_reviews})...**")
 
         raw = review.get("raw_text", "")
-        extracted = extract_review(raw)
+        pros = review.get("pros")
+        cons = review.get("cons")
+        extracted = extract_review(raw, pros=pros, cons=cons)
 
         update_review_fields(review["id"], {
             "role": extracted.get("role") or review.get("role"),
+            "location": extracted.get("location"),
             "rating": extracted.get("rating") or review.get("rating"),
             "date": extracted.get("date") or review.get("date"),
             "review_text": extracted.get("review_text"),
@@ -112,6 +128,20 @@ def run_pipeline_with_progress(company: str, url: str | None, max_pages: int | s
 
 # ─── SIDEBAR CONTROLS ────────────────────────────────────────────────────────
 with st.sidebar:
+    if _logo_icon_path and os.path.exists(_logo_icon_path):
+        _sb_b64 = ""
+        with open(_logo_icon_path, "rb") as _f:
+            _sb_b64 = base64.b64encode(_f.read()).decode()
+        if _sb_b64:
+            st.markdown(f'''
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.1rem;padding-bottom:0.7rem;border-bottom:1px solid rgba(59,130,246,0.18);">
+                <img src="data:image/png;base64,{_sb_b64}" style="height:36px;width:auto;object-fit:contain;" alt="RepuScope">
+                <span style="font-family:'Manrope',sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:-0.03em;">
+                    <span style="color:#FFFFFF;">Repu</span><span style="color:#1D72FE;">Scope</span>
+                </span>
+            </div>
+            ''', unsafe_allow_html=True)
+
     st.markdown("### ⚙️ Scraper Controls")
     
     company_input = st.text_input("🏢 Company Name", value="Rooman Technologies", placeholder="e.g. TCS, Infosys, Wipro")
@@ -145,9 +175,36 @@ with st.sidebar:
     selected_company_filter = st.selectbox("View Company", options=["All Companies"] + companies)
 
 
-# ─── BRAND HEADER ────────────────────────────────────────────────────────────
-st.markdown('<div class="brand-title">RepuScope</div>', unsafe_allow_html=True)
-st.markdown('<div class="brand-tagline">See what the world says about your company.</div>', unsafe_allow_html=True)
+# ─── BRAND HEADER (Logo Symbol + Custom Typography) ────────────────────────
+_logo_candidates = ["logo.png", "RepuScope.png"]
+_logo_path = None
+for _c in _logo_candidates:
+    _p = os.path.join(PROJECT_ROOT, _c)
+    if os.path.exists(_p):
+        _logo_path = _p
+        break
+
+_logo_b64 = ""
+if _logo_path and os.path.exists(_logo_path):
+    with open(_logo_path, "rb") as _f:
+        _logo_b64 = base64.b64encode(_f.read()).decode()
+
+_logo_img = (
+    f'<img src="data:image/png;base64,{_logo_b64}" '
+    'style="height:80px;width:auto;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(37,99,235,0.4));display:block;" '
+    'alt="RepuScope Logo">'
+    if _logo_b64 else ""
+)
+
+st.markdown(f'''
+<div style="display:flex;align-items:center;gap:20px;margin-top:0.2rem;margin-bottom:1.6rem;">
+    {_logo_img}
+    <div>
+        <div class="brand-title"><span class="brand-title-repu">Repu</span><span class="brand-title-scope">Scope</span></div>
+        <div class="brand-tagline">See what the world says about your company.</div>
+    </div>
+</div>
+''', unsafe_allow_html=True)
 
 # Run Scraper if button clicked
 if scrape_btn:
@@ -250,7 +307,7 @@ else:
     # ── 2. Tabbed Analytics & Visualizations ──────────────────────────────────
     tab_overview, tab_roles, tab_trends, tab_feed = st.tabs([
         "📊 Sentiment & Rating Analysis",
-        "👥 Role & Department Insights",
+        "👥 Role & Location Analytics",
         "📈 Time & Confidence Trends",
         "💬 Live Review Explorer"
     ])
@@ -323,55 +380,115 @@ else:
         st.plotly_chart(fig_cross, use_container_width=True)
 
     with tab_roles:
-        st.markdown("#### 🏢 Top Roles & Locations Providing Reviews")
-        if "role" in df.columns and not df["role"].dropna().empty:
-            role_counts = df["role"].dropna().value_counts().head(10).reset_index()
-            role_counts.columns = ["Role / Profile", "Reviews Count"]
+        col_role, col_loc = st.columns(2)
 
-            fig_roles = px.bar(
-                role_counts,
-                x="Reviews Count",
-                y="Role / Profile",
-                orientation="h",
-                color="Reviews Count",
-                color_continuous_scale="Blues"
-            )
-            fig_roles.update_layout(
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                font_color="#F3F4F6",
-                yaxis=dict(autorange="reversed"),
-                margin=dict(t=10, b=10, l=10, r=10),
-                height=380
-            )
-            st.plotly_chart(fig_roles, use_container_width=True)
+        with col_role:
+            st.markdown("#### 🏢 Top Job Roles")
+            if "role" in df.columns and not df["role"].dropna().empty:
+                role_counts = df["role"].dropna().value_counts().head(10).reset_index()
+                role_counts.columns = ["Job Title", "Count"]
 
-            st.markdown("#### 🔤 Most Frequent Discussion Keywords")
-            all_words = []
-            for text in df["review_text"].dropna():
-                words = re.findall(r'\b[a-zA-Z]{3,}\b', text.lower())
-                all_words.extend([w for w in words if w not in STOPWORDS])
-            
-            top_words = Counter(all_words).most_common(12)
-            if top_words:
-                kw_df = pd.DataFrame(top_words, columns=["Keyword", "Frequency"])
-                fig_kw = px.bar(
-                    kw_df,
-                    x="Keyword",
-                    y="Frequency",
-                    color="Frequency",
-                    color_continuous_scale="Plasma"
+                fig_roles = px.bar(
+                    role_counts,
+                    x="Count",
+                    y="Job Title",
+                    orientation="h",
+                    color="Count",
+                    color_continuous_scale="Blues",
+                    text="Count"
                 )
-                fig_kw.update_layout(
+                fig_roles.update_layout(
                     paper_bgcolor="rgba(0,0,0,0)",
                     plot_bgcolor="rgba(0,0,0,0)",
                     font_color="#F3F4F6",
+                    yaxis=dict(autorange="reversed"),
                     margin=dict(t=10, b=10, l=10, r=10),
-                    height=300
+                    height=360
                 )
-                st.plotly_chart(fig_kw, use_container_width=True)
-        else:
-            st.info("No role information available in current selection.")
+                st.plotly_chart(fig_roles, use_container_width=True)
+            else:
+                st.info("No specific role data available.")
+
+        with col_loc:
+            st.markdown("#### 📍 Top Locations / Cities")
+            if "location" in df.columns and not df["location"].dropna().empty:
+                loc_counts = df["location"].dropna().value_counts().head(10).reset_index()
+                loc_counts.columns = ["Location", "Count"]
+
+                fig_loc = px.bar(
+                    loc_counts,
+                    x="Count",
+                    y="Location",
+                    orientation="h",
+                    color="Count",
+                    color_continuous_scale="Purples",
+                    text="Count"
+                )
+                fig_loc.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font_color="#F3F4F6",
+                    yaxis=dict(autorange="reversed"),
+                    margin=dict(t=10, b=10, l=10, r=10),
+                    height=360
+                )
+                st.plotly_chart(fig_loc, use_container_width=True)
+            else:
+                st.info("No location data available in current selection.")
+
+        # Location vs Average Rating Breakdown (if multiple locations exist)
+        if "location" in df.columns and df["location"].dropna().nunique() > 1:
+            st.markdown("#### 🗺️ Average Rating by Location")
+            loc_rating_df = df.groupby("location").agg(
+                avg_rating=("rating", "mean"),
+                review_count=("id", "count")
+            ).reset_index().sort_values(by="review_count", ascending=False).head(10)
+            
+            loc_rating_df["avg_rating"] = loc_rating_df["avg_rating"].round(2)
+            
+            fig_loc_rating = px.bar(
+                loc_rating_df,
+                x="location",
+                y="avg_rating",
+                color="avg_rating",
+                color_continuous_scale="Tealgrn",
+                text="avg_rating",
+                labels={"location": "City / Location", "avg_rating": "Average Rating (★)"}
+            )
+            fig_loc_rating.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font_color="#F3F4F6",
+                yaxis=dict(range=[0, 5.5]),
+                margin=dict(t=10, b=10, l=10, r=10),
+                height=300
+            )
+            st.plotly_chart(fig_loc_rating, use_container_width=True)
+
+        st.markdown("#### 🔤 Most Frequent Discussion Keywords")
+        all_words = []
+        for text in df["review_text"].dropna():
+            words = re.findall(r'\b[a-zA-Z]{3,}\b', text.lower())
+            all_words.extend([w for w in words if w not in STOPWORDS])
+        
+        top_words = Counter(all_words).most_common(12)
+        if top_words:
+            kw_df = pd.DataFrame(top_words, columns=["Keyword", "Frequency"])
+            fig_kw = px.bar(
+                kw_df,
+                x="Keyword",
+                y="Frequency",
+                color="Frequency",
+                color_continuous_scale="Plasma"
+            )
+            fig_kw.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font_color="#F3F4F6",
+                margin=dict(t=10, b=10, l=10, r=10),
+                height=280
+            )
+            st.plotly_chart(fig_kw, use_container_width=True)
 
     with tab_trends:
         st.markdown("#### 🤖 AI Model Confidence Score Distribution")
@@ -419,7 +536,7 @@ else:
 
         f_col1, f_col2, f_col3 = st.columns([2, 1, 1])
         with f_col1:
-            search_query = st.text_input("🔎 Search reviews, keywords, or roles...", placeholder="e.g. Developer, Trainer, Management, Salary")
+            search_query = st.text_input("🔎 Search reviews, keywords, roles, or locations...", placeholder="e.g. Developer, Bengaluru, Trainer, Management, Salary")
         with f_col2:
             sentiment_filter = st.multiselect("Sentiment", options=["positive", "negative", "neutral"], default=["positive", "negative", "neutral"])
         with f_col3:
@@ -430,9 +547,11 @@ else:
             filtered_df = filtered_df[filtered_df["sentiment"].isin(sentiment_filter)]
         if search_query:
             q = search_query.lower()
+            loc_series = filtered_df["location"].fillna("").str.lower() if "location" in filtered_df.columns else pd.Series("", index=filtered_df.index)
             filtered_df = filtered_df[
                 filtered_df["review_text"].fillna("").str.lower().str.contains(q) |
-                filtered_df["role"].fillna("").str.lower().str.contains(q)
+                filtered_df["role"].fillna("").str.lower().str.contains(q) |
+                loc_series.str.contains(q)
             ]
 
         if sort_by == "Rating (High to Low)":
@@ -447,28 +566,38 @@ else:
         for _, row in filtered_df.iterrows():
             sentiment_class = f"badge-{row['sentiment']}" if row['sentiment'] in ['positive', 'negative', 'neutral'] else "badge-neutral"
             rating_badge = f"{row['rating']:.1f} ★" if pd.notna(row['rating']) else "No Rating"
-            date_str = row['date'] if pd.notna(row['date']) and row['date'] else "Date unavailable"
-            role_str = row['role'] if pd.notna(row['role']) and row['role'] else "Anonymous Employee"
-            review_msg = row['review_text'] if pd.notna(row['review_text']) and row['review_text'] else "*No review text.*"
-            conf_val = f"{(row['confidence'] * 100):.0f}%" if pd.notna(row['confidence']) else "N/A"
 
-            st.markdown(f'''
-                <div class="review-box">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
-                        <div>
-                            <strong style="font-size: 1.1rem; color: #FFFFFF;">{role_str}</strong>
-                            <span style="color: #94A3B8; font-size: 0.85rem; margin-left: 0.5rem;">• {date_str}</span>
-                        </div>
-                        <div>
-                            <span class="badge badge-rating">{rating_badge}</span>
-                            <span class="badge {sentiment_class}" style="margin-left: 0.4rem;">{row['sentiment']} ({conf_val})</span>
-                        </div>
-                    </div>
-                    <div style="color: #E2E8F0; line-height: 1.6; font-size: 0.95rem;">
-                        {review_msg}
-                    </div>
-                </div>
-            ''', unsafe_allow_html=True)
+            # ── HTML-escape ALL user-generated text to prevent card breaking ──
+            date_str  = html_mod.escape(str(row['date'])) if pd.notna(row['date']) and row['date'] else "Date unavailable"
+            role_str  = html_mod.escape(str(row['role'])) if pd.notna(row['role']) and row['role'] else "Employee"
+            loc_raw   = str(row['location']) if 'location' in row and pd.notna(row['location']) and row['location'] else ""
+            loc_str   = html_mod.escape(loc_raw)
+            loc_badge = f'<span class="badge badge-neutral" style="margin-left:0.4rem;font-size:0.72rem;">📍 {loc_str}</span>' if loc_str else ""
+            # Escape review text and replace newlines with <br> for readability
+            raw_msg   = str(row['review_text']) if pd.notna(row['review_text']) and row['review_text'] else ""
+            review_msg = html_mod.escape(raw_msg).replace("\n", "<br>") if raw_msg else "<em style='color:#64748B'>No review text available.</em>"
+            conf_val  = f"{(row['confidence'] * 100):.0f}%" if pd.notna(row['confidence']) else "N/A"
+            sentiment_label = html_mod.escape(str(row['sentiment']))
+
+            card_html = (
+                f'<div class="review-box">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:8px;">'
+                f'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">'
+                f'<strong style="font-size:1.05rem;color:#FFFFFF;">{role_str}</strong>'
+                f'{loc_badge}'
+                f'<span style="color:#94A3B8;font-size:0.85rem;">• {date_str}</span>'
+                f'</div>'
+                f'<div style="display:flex;gap:6px;align-items:center;">'
+                f'<span class="badge badge-rating">{rating_badge}</span>'
+                f'<span class="badge {sentiment_class}">{sentiment_label} ({conf_val})</span>'
+                f'</div>'
+                f'</div>'
+                f'<div style="color:#E2E8F0;line-height:1.7;font-size:0.95rem;">'
+                f'{review_msg}'
+                f'</div>'
+                f'</div>'
+            )
+            st.markdown(card_html, unsafe_allow_html=True)
 
         st.markdown("---")
         csv_data = filtered_df.to_csv(index=False).encode('utf-8')

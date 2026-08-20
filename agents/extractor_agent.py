@@ -1,6 +1,7 @@
 """
 Extractor agent — sends the raw review text to a Groq LLM and extracts:
-- role: Job title and location
+- role: Job title / designation ONLY (e.g. "Software Developer", "Quality Analyst")
+- location: City or branch location (e.g. "Bengaluru", "Mumbai", "Remote")
 - rating: Float score (e.g. 5.0)
 - date: Review date string (e.g. "03 Dec 2025")
 - review_text: The complete, clean review message (consolidating all positive and negative feedback, excluding UI noise)
@@ -23,23 +24,25 @@ client = Groq(api_key=settings.groq_api_key)
 
 SYSTEM_PROMPT = """You are an expert at parsing and summarizing company reviews scraped from job portals like AmbitionBox.
 
-Given raw review text (which contains noise like 'Work Details', 'Helpful', 'Share', salary/work ratings, etc.):
+Given raw review text (which includes employee feedback such as Likes, Dislikes, work details, ratings, etc.):
 Extract the core review information and return ONLY strict JSON without markdown formatting or preamble.
 
 Fields to extract:
-- role: The employee's role/job title and location (e.g. "Software Developer in Bengaluru"). Exclude dates. Return null if not found.
+- role: The employee's exact job title / designation ONLY (e.g. "Software Developer", "Trainer", "Senior Quality Analyst", "Branch Manager"). Do NOT include location or dates in this field. Return null if not found.
+- location: The city, state, or branch location where the employee worked (e.g. "Bengaluru", "Mumbai", "Hyderabad", "Delhi / NCR", "Remote"). Return null if not found.
 - rating: Overall numeric rating as a float (e.g. 5.0). Return null if not found.
 - date: Date when the review was posted (e.g. "03 Dec 2025"). Return null if not found.
-- review_text: The complete, consolidated review message. Combine what the employee liked and disliked into clean sentences. Omit UI buttons, 'Work Details', 'Helpful', 'Share', and rating scales. If no text comment exists, return null.
-- sentiment: Overall sentiment of the review. One of: "positive", "negative", "neutral".
-  - positive: overall favorable experience, recommends the company
-  - negative: overall unfavorable experience, complains or does not recommend
-  - neutral: balanced or neutral tone without strong bias
+- review_text: The complete review message. If both Likes and Dislikes are mentioned, combine BOTH into this single text separated clearly (e.g., "Likes: [likes feedback], Dislikes: [dislikes feedback]"). If only Likes or only Dislikes or general comment exists, include that. Omit UI buttons, 'Work Details', 'Helpful', 'Share', and rating scales. If no text comment exists at all, return null.
+- sentiment: Overall sentiment classification of the WHOLE review taking BOTH likes and dislikes into account. One of: "positive", "negative", "neutral".
+  - positive: overall favorable experience, employee is satisfied or recommends the company despite minor cons
+  - negative: overall unfavorable experience, critical feedback, complains or dissatisfaction outweighs pros
+  - neutral: balanced pros and cons, or neutral/factual feedback without clear leaning
 - confidence: Your confidence in the sentiment classification (float between 0.0 and 1.0).
 
 Return format (STRICT JSON only):
 {
   "role": "...",
+  "location": "...",
   "rating": 5.0,
   "date": "...",
   "review_text": "...",
@@ -76,6 +79,7 @@ def _safe_parse_json(raw: str) -> dict | None:
     fallback_res = {}
     patterns = {
         "role": r'"role"\s*:\s*(?:"([^"]*)"|null)',
+        "location": r'"location"\s*:\s*(?:"([^"]*)"|null)',
         "rating": r'"rating"\s*:\s*(\d+(?:\.\d+)?)',
         "date": r'"date"\s*:\s*(?:"([^"]*)"|null)',
         "review_text": r'"review_text"\s*:\s*(?:"([^"]*)"|null)',
@@ -120,6 +124,7 @@ def _normalise(result: dict) -> dict:
 
     return {
         "role": clean(result.get("role")),
+        "location": clean(result.get("location")),
         "rating": rating,
         "date": clean(result.get("date")),
         "review_text": clean(result.get("review_text")),
@@ -130,6 +135,7 @@ def _normalise(result: dict) -> dict:
 
 _FALLBACK = {
     "role": None,
+    "location": None,
     "rating": None,
     "date": None,
     "review_text": None,
@@ -138,11 +144,20 @@ _FALLBACK = {
 }
 
 
-def extract_review(raw_text: str) -> dict:
-    if not raw_text or not raw_text.strip():
+def extract_review(raw_text: str, pros: str = None, cons: str = None) -> dict:
+    if (not raw_text or not raw_text.strip()) and not pros and not cons:
         return dict(_FALLBACK)
 
-    prompt_text = raw_text.strip()[:1500]
+    # Build clear context including structured pros/cons if available
+    context_parts = []
+    if pros and str(pros).strip():
+        context_parts.append(f"Likes / Pros: {str(pros).strip()}")
+    if cons and str(cons).strip():
+        context_parts.append(f"Dislikes / Cons: {str(cons).strip()}")
+    if raw_text and str(raw_text).strip():
+        context_parts.append(f"Card Raw Text:\n{str(raw_text).strip()}")
+
+    prompt_text = "\n\n".join(context_parts)[:2000]
 
     max_attempts = 4
     for attempt in range(max_attempts):
@@ -154,7 +169,7 @@ def extract_review(raw_text: str) -> dict:
                     {"role": "user", "content": prompt_text},
                 ],
                 temperature=0,
-                max_tokens=400,
+                max_tokens=450,
             )
             raw = response.choices[0].message.content.strip()
             result = _safe_parse_json(raw)

@@ -48,8 +48,10 @@ def run(company: str, url: str = None, pages: str = None, reset_db: bool = False
             source=settings.source_name,
         )
         insert_review(review)
-        # Attach raw_text in memory for extractor step
+        # Attach raw_text, pros, cons in memory for extractor step
         review["raw_text"] = item.get("raw_text")
+        review["pros"] = item.get("pros")
+        review["cons"] = item.get("cons")
         stored_items.append(review)
 
     print(f"Successfully initialized {len(stored_items)} review(s) in SQLite DB.")
@@ -60,7 +62,9 @@ def run(company: str, url: str = None, pages: str = None, reset_db: bool = False
 
     for i, review in enumerate(stored_items, 1):
         raw = review.get("raw_text", "")
-        extracted = extract_review(raw)
+        pros = review.get("pros")
+        cons = review.get("cons")
+        extracted = extract_review(raw, pros=pros, cons=cons)
 
         sentiment = extracted.get("sentiment", "neutral")
         confidence = extracted.get("confidence", 0.0)
@@ -68,6 +72,7 @@ def run(company: str, url: str = None, pages: str = None, reset_db: bool = False
 
         update_review_fields(review["id"], {
             "role":        extracted.get("role")        or review.get("role"),
+            "location":    extracted.get("location"),
             "rating":      extracted.get("rating")      or review.get("rating"),
             "date":        extracted.get("date")        or review.get("date"),
             "review_text": extracted.get("review_text"),
@@ -76,10 +81,11 @@ def run(company: str, url: str = None, pages: str = None, reset_db: bool = False
         })
 
         role_display = extracted.get("role") or review.get("role") or "Unknown Role"
+        loc_display = f" ({extracted.get('location')})" if extracted.get("location") else ""
         print(
             f"  [{i}/{len(stored_items)}] {review['id'][:8]} "
             f"| {sentiment.upper()} ({confidence:.2f}) "
-            f"| {role_display}"
+            f"| {role_display}{loc_display}"
         )
 
         time.sleep(0.3)
